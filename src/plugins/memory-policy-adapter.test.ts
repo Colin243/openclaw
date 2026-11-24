@@ -18,7 +18,7 @@ const request = {
 };
 const context = (
   overrides: Partial<typeof principal> = {},
-  assertCurrent = vi.fn(),
+  assertCurrent: MemoryCallerContext["assertCurrent"] = vi.fn(),
 ): MemoryCallerContext => ({
   authority: { kind: "host", operation: "memory" },
   principal: { ...principal, ...overrides },
