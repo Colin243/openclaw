@@ -1,0 +1,27 @@
+{
+  "task": "Option1 changed-test typecheck repair",
+  "branch": "feature/rei2-option1-runtime",
+  "beforeCommit": "f67efc7a813ce52c6aa3bb99103e61f1a9f551c3",
+  "afterCommit": "740c4842e8881239a37ad2e84a4ae791c5356f06",
+  "diagnostic": {
+    "file": "src/plugins/memory-policy-adapter.test.ts",
+    "line": 81,
+    "code": "TS2345",
+    "exact": "Argument of type '() => never' is not assignable to parameter of type 'Mock<Procedure>'.",
+    "cause": "The context fixture inferred its assertCurrent parameter as Mock<Procedure> because its default was vi.fn(); the stale callback intentionally throws and therefore has type () => never. MemoryCallerContext.assertCurrent is a plain () => void capability, so the fixture parameter was typed to that production contract instead.",
+    "baseline": "The targeted standalone tsc command still reports 2362 repository/closure diagnostics after the repair versus 2363 before it; none point to memory-policy-adapter.test.ts after the fix. These are not suppressed."
+  },
+  "change": {
+    "file": "src/plugins/memory-policy-adapter.test.ts",
+    "description": "Typed the test fixture's assertCurrent parameter as MemoryCallerContext[\"assertCurrent\"]. No production files, policy behavior, assertions, casts, or suppressions changed."
+  },
+  "verification": {
+    "focusedPolicyTelemetryTests": { "status": "pass", "command": "node scripts/run-vitest.mjs run src/plugins/memory-policy-adapter.test.ts src/plugins/memory-policy-telemetry.test.ts", "result": "9 tests passed across the plugins and unit-fast shards" },
+    "changedFileTypecheck": { "status": "changed-test-diagnostic-cleared", "command": "corepack pnpm exec tsc --noEmit --skipLibCheck --ignoreConfig --module NodeNext --moduleResolution NodeNext --target ES2023 --lib ES2023 --strict src/plugins/memory-policy-adapter.test.ts", "exitCode": 2, "note": "Repository baseline/closure diagnostics remain; no diagnostic references the changed test." },
+    "focusedOxlint": { "status": "pass", "command": "corepack pnpm exec oxlint src/plugins/memory-policy-adapter.test.ts src/plugins/memory-policy-telemetry.test.ts", "exitCode": 0 },
+    "format": { "status": "pass", "command": "corepack pnpm exec oxfmt --check src/plugins/memory-policy-adapter.test.ts src/plugins/memory-policy-telemetry.test.ts", "exitCode": 0 },
+    "gitDiffCheck": { "status": "pass", "command": "git diff --check", "exitCode": 0 }
+  },
+  "push": { "status": "pass", "remote": "origin", "branch": "feature/rei2-option1-runtime", "pushedCommit": "740c4842e8881239a37ad2e84a4ae791c5356f06" },
+  "scopeGuard": ["Phase1/full matrix not rerun", "Phase5C not rerun", "SeeleAI/claw wrapper not modified"]
+}
