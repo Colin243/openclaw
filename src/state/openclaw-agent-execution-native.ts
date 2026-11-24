@@ -5,7 +5,6 @@ import { isRecord } from "@openclaw/normalization-core/record-coerce";
 import { racePromiseWithAbortSignal } from "../infra/abort-signal.js";
 import { runtimeProcessEntrypoints } from "../infra/runtime-process-entrypoints.js";
 import { resolveRuntimeWorkerUrl } from "../infra/runtime-worker-url.js";
-import { throwSqliteLifecycleErrors } from "../infra/sqlite-lifecycle-errors.js";
 import {
   assertExistingDatabaseIdentity,
   readDatabasePathIdentitySync,
@@ -18,7 +17,6 @@ import {
 } from "../infra/sqlite-worker-operation-admission.js";
 import type { RetainedWorkerTransactionAdmission } from "../infra/sqlite-worker-operation-settlement.js";
 import {
-  closeUnclaimedSharedStateSqliteWorkers,
   isSqliteWorkerStoreAvailable,
   openAgentDatabaseSqliteWorkerStore,
   runSqliteWorkerStoreOperation,
@@ -42,11 +40,6 @@ import {
   retireReplacedAgentValidation,
 } from "./openclaw-agent-db-validation-cache.js";
 import type { AgentDatabaseRequestExecutionSource } from "./openclaw-agent-execution-admission-contract.js";
-import {
-  cleanupRetiredAgentDatabaseLease,
-  readAgentDatabaseClosedReceipt,
-  publishAgentDatabaseCloseCheckpoint,
-} from "./openclaw-agent-execution-cleanup.js";
 import type {
   AgentDatabaseFileExecutionIdentity,
   AgentDatabaseExecutionFileIdentity,
@@ -56,6 +49,7 @@ import type {
   AgentDatabaseNativeStore as Store,
   AgentDatabaseOperations,
 } from "./openclaw-agent-execution-contract.js";
+import { createAgentNativeRetirementLifecycle } from "./openclaw-agent-execution-native-retirement.js";
 import { createAgentNativeStopObservation } from "./openclaw-agent-native-stop-observation.js";
 import { runOpenClawAgentWorkerWrite } from "./openclaw-agent-write-admission.js";
 import {
@@ -99,12 +93,29 @@ export function createAgentDatabaseNativeGeneration(
         admission: ReturnType<SqliteWorkerAdmissionFactory>["admission"];
       })
     | undefined;
-  let closing: Promise<void> | undefined;
   let nativeIdentity: AgentDatabaseFileExecutionIdentity | undefined;
   const nativeStop = createAgentNativeStopObservation();
   let lease: OpenClawAgentDatabaseWorkerLeaseReceipt | undefined;
   let integrityCheckPending: "quick" | "full" | undefined;
   let assertIntegrityVerifierCurrent: (() => void) | undefined;
+  let leaseCleanupPending = false;
+  const retirement = createAgentNativeRetirementLifecycle({
+    context,
+    pathname,
+    nativeStop,
+    assertCleanupOwned,
+    getOpening: () => opening,
+    getOpenedStore: () => openedStore,
+    getNativeIdentity: () => nativeIdentity,
+    getLease: () => lease,
+    getLeaseCleanupPending: () => leaseCleanupPending,
+    setLeaseCleanupPending: (pending) => {
+      leaseCleanupPending = pending;
+    },
+    setRetiring: (value) => {
+      retiring = value;
+    },
+  });
 
   const assertCurrent = () => {
     assertLogicalCurrent();
@@ -635,6 +646,7 @@ export function createAgentDatabaseNativeGeneration(
     failure: () =>
       openingFailure ??
       (openedStore && !isSqliteWorkerStoreAvailable(openedStore) ? "native" : undefined),
+    ...retirement,
     isPrepared() {
       assertCurrent();
       return preparationPublished;
@@ -657,59 +669,5 @@ export function createAgentDatabaseNativeGeneration(
       };
     },
     run,
-    close() {
-      retiring = true;
-      closing ??= (async () => {
-        const errors: unknown[] = [];
-        let storeClosed = false;
-        if (opening) {
-          try {
-            await opening.then(
-              async (store) => {
-                await store?.close();
-                storeClosed = store !== undefined;
-              },
-              () =>
-                openedStore
-                  ? openedStore.close()
-                  : closeUnclaimedSharedStateSqliteWorkers(pathname),
-            );
-          } catch (error) {
-            errors.push(error);
-          }
-        }
-        if (nativeStop.stopped && lease) {
-          try {
-            await cleanupRetiredAgentDatabaseLease({
-              context,
-              stopped: nativeStop.stopped,
-              assertOwned: assertCleanupOwned,
-              lease,
-              readOpenRefused: nativeStop.readOpenRefused,
-              closed: () =>
-                storeClosed
-                  ? readAgentDatabaseClosedReceipt(
-                      nativeStop.readCloseReceipt?.(),
-                      nativeIdentity,
-                      lease,
-                    )
-                  : undefined,
-            });
-          } catch (error) {
-            errors.push(error);
-          }
-        }
-        throwSqliteLifecycleErrors(errors, "Agent native close and lease cleanup failed");
-        publishAgentDatabaseCloseCheckpoint(
-          pathname,
-          readAgentDatabaseClosedReceipt(nativeStop.readCloseReceipt?.(), nativeIdentity, lease),
-          assertCleanupOwned,
-        );
-      })().catch((error: unknown) => {
-        closing = undefined;
-        throw error;
-      });
-      return closing;
-    },
   };
 }

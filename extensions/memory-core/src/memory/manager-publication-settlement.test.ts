@@ -11,9 +11,9 @@ import {
   openOpenClawAgentSqliteWorkerStore,
   withOpenClawAgentDatabaseWrite,
 } from "openclaw/plugin-sdk/sqlite-runtime";
-import { closeOpenClawAgentDatabasesAsync } from "openclaw/plugin-sdk/sqlite-runtime-testing";
-import { createOpenClawTestState } from "openclaw/plugin-sdk/test-state";
 import { expect, it } from "vitest";
+import { closeOpenClawAgentDatabasesAsync } from "../../../../src/plugin-sdk/sqlite-runtime-testing.js";
+import { createOpenClawTestState } from "../../../../src/plugin-sdk/test-state.js";
 import { readMemoryDatabaseRevision } from "./manager-db-kernel.js";
 import { memoryPublicationFaultEntrypoint } from "./manager-publication-fault-entrypoint.test-support.js";
 import type { PublicationFaultInput } from "./manager-publication-fault.test-support.js";

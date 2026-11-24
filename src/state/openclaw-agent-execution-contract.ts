@@ -81,6 +81,9 @@ export type AgentDatabaseFileExecutionOwner = {
 
 export type AgentDatabaseNativeGeneration = {
   failure(): "open-refused" | "native" | undefined;
+  hasRetirementReceipt(): boolean;
+  waitForRetirement(): Promise<void>;
+  retryLeaseCleanup(): Promise<void>;
   isPrepared(): boolean;
   captureClaim(): AgentDatabaseGenerationClaim;
   run<T>(

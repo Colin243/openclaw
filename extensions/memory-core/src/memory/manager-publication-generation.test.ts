@@ -3,9 +3,9 @@ import {
   borrowOpenClawAgentDatabase,
   readOpenClawAgentDatabaseIdentity,
 } from "openclaw/plugin-sdk/sqlite-runtime";
-import { observeHostDataSql } from "openclaw/plugin-sdk/sqlite-runtime-testing";
-import { withOpenClawTestState } from "openclaw/plugin-sdk/test-state";
 import { expect, it, vi } from "vitest";
+import { observeHostDataSql } from "../../../../src/plugin-sdk/sqlite-runtime-testing.js";
+import { withOpenClawTestState } from "../../../../src/plugin-sdk/test-state.js";
 import { MemoryIndexDatabase } from "./manager-database-context.js";
 
 it("keeps no-op and refused publication preparation SQL-free without opening a worker", async () => {

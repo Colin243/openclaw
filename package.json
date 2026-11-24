@@ -2267,6 +2267,7 @@
     "@modelcontextprotocol/sdk": "1.32.0",
     "@mozilla/readability": "0.6.0",
     "@openclaw/ai": "workspace:*",
+    "@openclaw/normalization-core": "workspace:*",
     "@openclaw/fs-safe": "0.26.0",
     "@openclaw/proxyline": "0.4.0",
     "@silvia-odwyer/photon-node": "0.3.4",

@@ -275,6 +275,9 @@ importers:
       '@openclaw/fs-safe':
         specifier: 0.26.0
         version: 0.26.0
+      '@openclaw/normalization-core':
+        specifier: workspace:*
+        version: link:packages/normalization-core
       '@openclaw/proxyline':
         specifier: 0.4.0
         version: 0.4.0(undici@8.11.2)

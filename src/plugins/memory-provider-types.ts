@@ -20,8 +20,19 @@ export type MemoryCallerAuthority =
     }
   | { kind: "host"; operation: string };
 
+export type MemoryCallerPrincipal = Readonly<{
+  provenance: "host-verified";
+  ownerKey: string;
+  accountId: string;
+  actorId: string;
+  generation: string | number;
+  revoked: boolean;
+  permittedScopes: readonly string[];
+}>;
+
 /** Facts and a live capability supplied by the trusted host caller. */
 export type MemoryCallerContext = {
+  principal?: MemoryCallerPrincipal;
   authority: MemoryCallerAuthority;
   assertCurrent(): void;
   signal?: AbortSignal;
