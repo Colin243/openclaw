@@ -20,6 +20,7 @@ export type MemoryPolicyResult = Readonly<{
   reason:
     | "missing_principal"
     | "malformed_principal"
+    | "unregistered_caller"
     | "owner_mismatch"
     | "scope_not_permitted"
     | "context_not_current"
