@@ -18,6 +18,7 @@ import {
   readGatewayLocalUserIngressFacts,
   type GatewayLocalUserIngress,
 } from "../../gateway/local-user-ingress.js";
+import type { FeishuMemoryGrantCarrier } from "./feishu-memory-grant-carrier.js";
 
 /** Adapt reply ingress to admission; authenticated Gateway attach has no plugin-channel decision. */
 function consumeChannelRunAdmission(
@@ -84,6 +85,7 @@ export function prepareChannelRunAdmission(params: {
   gatewayLocalUserIngress?: GatewayLocalUserIngress;
   assertSourceCurrent?: () => void;
   operatorAuthority?: AdmittedRunOperatorAuthority;
+  feishuMemoryGrantCarrier?: FeishuMemoryGrantCarrier;
   onAdmitted?: (context: AdmittedRunContext) => void;
 }): PreparedAgentRunAdmission {
   const operationalRunInstance = createOperationalRunInstanceRef(params.runId);
@@ -121,6 +123,7 @@ export function prepareChannelRunAdmission(params: {
           assertSourceCurrent: params.assertSourceCurrent,
           operationalRunInstance,
           operatorAuthority: params.operatorAuthority,
+          feishuMemoryGrantCarrier: params.feishuMemoryGrantCarrier,
           facts: {
             runId: params.runId,
             agentId: params.agentId,

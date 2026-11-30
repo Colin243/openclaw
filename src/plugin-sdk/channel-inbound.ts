@@ -40,6 +40,13 @@ import {
   type PublicChannelTurnParams,
   type PublicReplyParams,
 } from "./reply-options.js";
+
+export {
+  attachFeishuMemoryGrantCarrier,
+  readFeishuMemoryGrantCarrier,
+  type FeishuMemoryGrantCarrier,
+} from "../auto-reply/reply/feishu-memory-grant-carrier.js";
+
 export {
   hasFinalChannelTurnDispatch as hasFinalInboundReplyDispatch,
   hasVisibleChannelTurnDispatch as hasVisibleInboundReplyDispatch,

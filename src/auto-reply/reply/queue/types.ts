@@ -30,6 +30,7 @@ import type { ReplyPayload } from "../../reply-payload.js";
 import type { OriginatingChannelType } from "../../templating.js";
 import type { ThinkingCatalogEntry } from "../../thinking.js";
 import type { ElevatedLevel, ThinkLevel, TraceLevel, VerboseLevel } from "../directives.js";
+import type { FeishuMemoryGrantCarrier } from "../feishu-memory-grant-carrier.js";
 import type { ReplyOperationRunState } from "../reply-operation-run-state.js";
 import type { SessionEventExecution } from "../session-event-contract.js";
 
@@ -126,6 +127,8 @@ export type FollowupRun = {
   currentInboundAudio?: boolean;
   /** Host-minted participant evidence; raw channel identities never live on this object. */
   channelAdmissionEvidence?: ChannelAdmissionEvidence;
+  /** Host-private Feishu grant carrier; never serialized or derived from raw identities. */
+  feishuMemoryGrantCarrier?: FeishuMemoryGrantCarrier;
   /** Frozen original attach evidence; diagnostic only and never restored from durable queue state. */
   gatewayLocalUserIngress?: GatewayLocalUserIngress;
   /** Explicit current-turn context that should be visible for this run but not persisted as user text. */

@@ -43,6 +43,7 @@ import { resolveInternalTurnTranscript } from "../internal-turn-source.js";
 import type { OriginatingChannelType } from "../templating.js";
 import { resolveCurrentTurnImages } from "./current-turn-images.js";
 import { resolveEffectiveReplyRoute } from "./effective-reply-route.js";
+import { readFeishuMemoryGrantCarrier } from "./feishu-memory-grant-carrier.js";
 import type { PreparedReplyRunAdmission } from "./get-reply-run-admission.js";
 import {
   buildPersistedMediaImageLayout,
@@ -388,6 +389,8 @@ export async function executePreparedReplyRun(state: PreparedReplyRunAdmission) 
     gatewayLocalUserIngress: getGatewayLocalUserIngress(ctx),
     channelAdmissionEvidence:
       readChannelContextAdmissionEvidence(ctx) ?? readChannelContextAdmissionEvidence(sessionCtx),
+    feishuMemoryGrantCarrier:
+      readFeishuMemoryGrantCarrier(ctx) ?? readFeishuMemoryGrantCarrier(sessionCtx),
     currentInboundContext,
     explicitSkillSelections: params.explicitSkillSelections,
     ...(queuedFollowupAbortSignal ? { abortSignal: queuedFollowupAbortSignal } : {}),
