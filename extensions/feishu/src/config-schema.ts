@@ -220,6 +220,21 @@ const FeishuGroupSchema = buildGroupEntrySchema({
   replyInThread: ReplyInThreadSchema,
 }).omit({ toolsBySender: true });
 
+const FeishuPrivateMemoryGrantPolicySchema = z
+  .object({
+    revision: z.string().regex(/^[A-Za-z0-9_-]+$/),
+    privateReadOpenIds: z.array(z.string().regex(/^ou_[A-Za-z0-9_-]+$/)).superRefine((ids, ctx) => {
+      if (new Set(ids).size !== ids.length) {
+        ctx.addIssue({
+          code: "custom",
+          message: "privateReadOpenIds must not contain duplicates",
+        });
+      }
+    }),
+  })
+  .strict()
+  .optional();
+
 const FeishuSharedConfigShape = {
   legacyWebhook: z
     .object({ port: z.number().int().min(1).max(65535), host: z.string().optional() })
@@ -276,6 +291,8 @@ export const FeishuAccountConfigSchema = z
     connectionMode: FeishuConnectionModeSchema.optional(),
     webhookPath: FeishuWebhookPathSchema.optional(),
     ...FeishuSharedConfigShape,
+    // Intentionally account-local: never inherited from shared/root Feishu config.
+    privateMemoryGrantPolicy: FeishuPrivateMemoryGrantPolicySchema,
     groupSessionScope: GroupSessionScopeSchema,
     topicSessionMode: TopicSessionModeSchema,
   })

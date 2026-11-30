@@ -51,6 +51,9 @@ beforeEach(() => {
       run: async () => undefined,
       failure: () => undefined,
       isPrepared: () => false,
+      hasRetirementReceipt: () => false,
+      waitForRetirement: async () => {},
+      retryLeaseCleanup: async () => {},
       captureClaim: () => {
         throw new Error("Unused native claim");
       },

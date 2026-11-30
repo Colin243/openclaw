@@ -9,6 +9,7 @@ import {
   type ExecutionIdentityAdmissionToken,
 } from "../audit/execution-identity-admission.js";
 import { executionIdentitySpawnAdmission } from "../audit/execution-identity-spawn-admission.js";
+import type { FeishuMemoryGrantCarrier } from "../auto-reply/reply/feishu-memory-grant-carrier.js";
 import {
   composeSessionSourceAssertion,
   prepareSessionSourceScope,
@@ -44,6 +45,8 @@ export type AdmittedRunContext = Readonly<{
   /** Scheduler-authored ingress authority, independent of optional audit collection. */
   admissionSource?: "operator-schedule" | "requester-schedule";
   executionIdentityToken?: ExecutionIdentityAdmissionToken;
+  /** Host-private Feishu grant carried only after successful run admission. */
+  feishuMemoryGrantCarrier?: FeishuMemoryGrantCarrier;
 }>;
 
 export type AdmittedRunOperatorAuthority = Readonly<{
@@ -543,6 +546,7 @@ export function prepareAgentRunAdmission(params: {
   onAdmitted?: (context: AdmittedRunContext) => void | Promise<void>;
   assertSourceCurrent?: () => void;
   operatorAuthority?: AdmittedRunOperatorAuthority;
+  feishuMemoryGrantCarrier?: FeishuMemoryGrantCarrier;
 }): PreparedAgentRunAdmission {
   const operationalRunInstance = params.operationalRunInstance;
   if (operationalRunInstance.runId !== params.facts.runId) {
@@ -633,6 +637,7 @@ export function prepareAgentRunAdmission(params: {
         const context = admitPreparedAgentRun({
           cfg: params.cfg,
           admissionSource: params.admissionSource,
+          feishuMemoryGrantCarrier: params.feishuMemoryGrantCarrier,
           facts,
           operationalRunInstance,
           runtimeInstanceId: admittedRuntimeInstanceId,
@@ -712,6 +717,7 @@ function admitPreparedAgentRun(params: {
   operationalRunInstance: OperationalRunInstanceRef;
   runtimeInstanceId?: string;
   recovery?: ExecutionIdentityRecoveryAdmission;
+  feishuMemoryGrantCarrier?: FeishuMemoryGrantCarrier;
 }): AdmittedRunContext {
   if (params.operationalRunInstance.runId !== params.facts.runId) {
     throw new Error("operational run instance disagrees with prepared admission");
@@ -720,6 +726,9 @@ function admitPreparedAgentRun(params: {
   const admitted = {
     operationalRunInstance,
     ...(params.admissionSource ? { admissionSource: params.admissionSource } : {}),
+    ...(params.feishuMemoryGrantCarrier
+      ? { feishuMemoryGrantCarrier: params.feishuMemoryGrantCarrier }
+      : {}),
   };
   // Consume the one-shot recovery lease even while collection is disabled so a
   // later operational instance cannot adopt evidence that belonged to this run.

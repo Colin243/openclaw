@@ -580,6 +580,7 @@ async function executeAgentTurnOutcome(
           ingressKind: "channel",
           boundary: "auto-reply.agent-runner",
           operatorAuthority: executionParams.followupRun.operatorAuthority,
+          feishuMemoryGrantCarrier: executionParams.followupRun.feishuMemoryGrantCarrier,
           evidence: executionParams.followupRun.channelAdmissionEvidence,
           gatewayLocalUserIngress: executionParams.followupRun.gatewayLocalUserIngress,
           assertSourceCurrent: composeSessionSourceAssertion([

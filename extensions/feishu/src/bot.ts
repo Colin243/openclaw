@@ -1,6 +1,7 @@
 import {
   formatAgentEnvelope,
   formatInboundMediaUnavailableText,
+  attachFeishuMemoryGrantCarrier,
   recordChannelBotPairLoopAndCheckSuppression,
   resolveEnvelopeFormatOptions,
   toInboundMediaFactsWithMetadata,
@@ -32,6 +33,7 @@ import { resolvePinnedMainDmOwnerFromAllowlist } from "openclaw/plugin-sdk/secur
 import { resolveStorePath } from "openclaw/plugin-sdk/session-store-runtime";
 import { normalizeOptionalString, uniqueStrings } from "openclaw/plugin-sdk/string-coerce-runtime";
 import { truncateUtf16Safe } from "openclaw/plugin-sdk/text-utility-runtime";
+import { feishuMemoryGrantCarrierIssuer } from "../../../src/auto-reply/reply/feishu-memory-grant-carrier.js";
 import {
   evaluateSupplementalContextVisibility,
   normalizeAgentId,
@@ -67,6 +69,10 @@ import { resolveFeishuMessageDedupeKey } from "./dedupe-key.js";
 import { maybeCreateDynamicAgent } from "./dynamic-agent.js";
 import type { FeishuMessageEvent } from "./event-types.js";
 import type { FeishuIngressLifecycle } from "./feishu-ingress.js";
+import {
+  resolveFeishuMemoryGrantPolicy,
+  selectFeishuMemoryGrantPolicy,
+} from "./memory-grant-policy.js";
 import {
   extractMentionTargets,
   isFeishuBroadcastMention,
@@ -1448,6 +1454,64 @@ export async function handleFeishuMessage(params: {
             : undefined,
       };
     };
+
+    const attachPrivateMemoryGrantCarrier = () => {
+      if (
+        ctx.chatType !== "p2p" ||
+        ctx.senderType !== "user" ||
+        !ctx.senderOpenId.startsWith("ou_") ||
+        typeof account.appId !== "string"
+      ) {
+        return;
+      }
+      const policy = resolveFeishuMemoryGrantPolicy({
+        accountId: account.accountId,
+        appId: account.appId,
+        config: feishuCfg,
+      });
+      const selection = {
+        accountId: account.accountId,
+        appId: account.appId,
+        openId: ctx.senderOpenId,
+      };
+      const decision = policy
+        ? selectFeishuMemoryGrantPolicy(policy, selection)
+        : { decision: "deny" as const };
+      if (decision.decision !== "allow") {
+        return;
+      }
+      const carrier = feishuMemoryGrantCarrierIssuer.issue({
+        ownerKey: decision.ownerKey,
+        policyKey: decision.policyKey,
+        assertCurrent: () => {
+          const latestCfg = getFeishuRuntime().config.current() as ClawdbotConfig;
+          const latestAccount = resolveFeishuRuntimeAccount({
+            cfg: latestCfg,
+            accountId: account.accountId,
+          });
+          if (typeof latestAccount.appId !== "string") {
+            throw new Error("Feishu memory grant is no longer current");
+          }
+          const latest = resolveFeishuMemoryGrantPolicy({
+            accountId: latestAccount.accountId,
+            appId: latestAccount.appId,
+            config: latestAccount.config,
+          });
+          const current = latest
+            ? selectFeishuMemoryGrantPolicy(latest, selection)
+            : { decision: "deny" as const };
+          if (
+            current.decision !== "allow" ||
+            current.ownerKey !== decision.ownerKey ||
+            current.policyKey !== decision.policyKey
+          ) {
+            throw new Error("Feishu memory grant is no longer current");
+          }
+        },
+      });
+      attachFeishuMemoryGrantCarrier(ctx, carrier);
+    };
+    attachPrivateMemoryGrantCarrier();
 
     const createAgentReplyDispatcher = (
       agentParams: Pick<

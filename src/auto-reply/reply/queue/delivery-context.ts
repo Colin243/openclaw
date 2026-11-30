@@ -294,6 +294,7 @@ type FollowupRuntimeMetadata = Pick<
   | "currentInboundContext"
   | "explicitSkillSelections"
   | "channelAdmissionEvidence"
+  | "feishuMemoryGrantCarrier"
   | "gatewayLocalUserIngress"
   | "toolsAllow"
   | "disableTools"
@@ -413,6 +414,11 @@ export function collectRuntimeMetadata(
     channelAdmissionEvidence: combineChannelAdmissionEvidence(
       items.map((item) => item.channelAdmissionEvidence),
     ),
+    feishuMemoryGrantCarrier:
+      items.length > 0 &&
+      items.every((item) => item.feishuMemoryGrantCarrier === items[0]?.feishuMemoryGrantCarrier)
+        ? items[0]?.feishuMemoryGrantCarrier
+        : undefined,
     gatewayLocalUserIngress: combineGatewayLocalUserIngress(
       items.map((item) => item.gatewayLocalUserIngress),
     ),
@@ -467,6 +473,7 @@ export function createOverflowSummaryRetrySource(source: FollowupRun): FollowupR
     imageOrder: source.imageOrder,
     media: source.media,
     channelAdmissionEvidence: source.channelAdmissionEvidence,
+    feishuMemoryGrantCarrier: source.feishuMemoryGrantCarrier,
     gatewayLocalUserIngress: source.gatewayLocalUserIngress,
     messageId: source.messageId,
     summaryLine: source.summaryLine,

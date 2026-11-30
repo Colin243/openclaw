@@ -1,5 +1,6 @@
 import {
   buildChannelInboundEventContext,
+  readFeishuMemoryGrantCarrier,
   type BuiltChannelInboundEventContext,
 } from "openclaw/plugin-sdk/channel-inbound";
 import {
@@ -895,6 +896,101 @@ describe("handleFeishuMessage command authorization", () => {
       RawBody: "/compact",
       MessageSid: "msg-refreshed-command-auth",
     });
+  });
+
+  it("attaches a carrier only for an explicitly granted private Feishu DM", async () => {
+    const channelRuntime = createFeishuBotRuntime().channel;
+    await dispatchMessage({
+      cfg: createFeishuTestConfig({
+        appId: "cli_test",
+        appSecret: "test-secret",
+        dmPolicy: "open",
+        allowFrom: ["*"],
+        privateMemoryGrantPolicy: {
+          revision: "r1",
+          privateReadOpenIds: ["ou_sender_1"],
+        },
+      }),
+      channelRuntime,
+      event: createFeishuTestEvent({
+        messageId: "msg-private-memory-grant",
+        chatType: "p2p",
+        senderType: "user",
+        senderOpenId: "ou_sender_1",
+      }),
+    });
+
+    const run = channelRuntime.inbound.run as ReturnType<typeof vi.fn>;
+    const raw = run.mock.calls[0]?.[0]?.raw as object | undefined;
+    const carrier = readFeishuMemoryGrantCarrier(raw);
+    expect(carrier).toMatchObject({
+      ownerKey: expect.stringContaining("ou_sender_1"),
+      operations: ["search", "read"],
+    });
+    expect(carrier?.assertCurrent).toBeTypeOf("function");
+    carrier?.assertCurrent();
+  });
+
+  it("does not attach the private carrier to a Feishu group message", async () => {
+    const channelRuntime = createFeishuBotRuntime().channel;
+    await dispatchMessage({
+      cfg: createFeishuTestConfig({
+        appId: "cli_test",
+        appSecret: "test-secret",
+        dmPolicy: "open",
+        allowFrom: ["*"],
+        privateMemoryGrantPolicy: {
+          revision: "r1",
+          privateReadOpenIds: ["ou_sender_1"],
+        },
+      }),
+      channelRuntime,
+      event: createFeishuTestEvent({
+        messageId: "msg-group-no-memory-grant",
+        chatType: "group",
+        senderType: "user",
+        senderOpenId: "ou_sender_1",
+      }),
+    });
+
+    const run = channelRuntime.inbound.run as ReturnType<typeof vi.fn>;
+    const raw = run.mock.calls[0]?.[0]?.raw as object | undefined;
+    expect(readFeishuMemoryGrantCarrier(raw)).toBeUndefined();
+  });
+
+  it("revokes the carrier when the live Feishu policy changes", async () => {
+    const channelRuntime = createFeishuBotRuntime().channel;
+    const cfg = createFeishuTestConfig({
+      appId: "cli_test",
+      appSecret: "test-secret",
+      dmPolicy: "open",
+      allowFrom: ["*"],
+      privateMemoryGrantPolicy: {
+        revision: "r1",
+        privateReadOpenIds: ["ou_sender_1"],
+      },
+    });
+    await dispatchMessage({
+      cfg,
+      channelRuntime,
+      event: createFeishuTestEvent({
+        messageId: "msg-private-memory-revocation",
+        chatType: "p2p",
+        senderType: "user",
+        senderOpenId: "ou_sender_1",
+      }),
+    });
+
+    const run = channelRuntime.inbound.run as ReturnType<typeof vi.fn>;
+    const raw = run.mock.calls[0]?.[0]?.raw as object | undefined;
+    const carrier = readFeishuMemoryGrantCarrier(raw);
+    expect(carrier).toBeDefined();
+    currentRuntimeConfig = createFeishuTestConfig({
+      dmPolicy: "open",
+      allowFrom: ["*"],
+      privateMemoryGrantPolicy: { revision: "r2", privateReadOpenIds: [] },
+    });
+    expect(() => carrier?.assertCurrent()).toThrow("no longer current");
   });
 
   it("blocks open DMs when a restrictive allowlist does not match", async () => {
